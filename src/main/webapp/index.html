@@ -1,0 +1,1807 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Система управления продуктами</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+        }
+        
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1rem 2rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        nav {
+            background: white;
+            padding: 0.5rem 2rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            display: flex;
+            gap: 1rem;
+        }
+        
+        nav button {
+            padding: 0.5rem 1rem;
+            border: none;
+            background: #667eea;
+            color: white;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: background 0.3s;
+        }
+        
+        nav button:hover {
+            background: #5568d3;
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 2rem auto;
+            padding: 0 2rem;
+        }
+        
+        .controls {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .controls input, .controls select {
+            padding: 0.5rem;
+            margin: 0 0.5rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        
+        .table-container {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            overflow-x: auto;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th, td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        
+        th {
+            background: #f8f9fa;
+            font-weight: 600;
+            cursor: pointer;
+            user-select: none;
+        }
+        
+        th:hover {
+            background: #e9ecef;
+        }
+        
+        tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .btn {
+            padding: 0.4rem 0.8rem;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+        }
+        
+        .btn-edit {
+            background: #28a745;
+            color: white;
+        }
+        
+        .btn-edit:hover {
+            background: #218838;
+        }
+        
+        .btn-delete {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .btn-delete:hover {
+            background: #c82333;
+        }
+        
+        .btn-view {
+            background: #17a2b8;
+            color: white;
+        }
+        
+        .btn-view:hover {
+            background: #138496;
+        }
+        
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem;
+            background: white;
+            border-radius: 8px;
+            margin-top: 1rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .pagination button {
+            padding: 0.5rem 1rem;
+            border: 1px solid #ddd;
+            background: white;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+        
+        .pagination button:hover:not(:disabled) {
+            background: #f8f9fa;
+        }
+        
+        .pagination button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            overflow: auto;
+        }
+        
+        .modal-content {
+            background: white;
+            margin: 2% auto;
+            padding: 2rem;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 800px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        
+        .close:hover {
+            color: #000;
+        }
+        
+        .form-group {
+            margin-bottom: 1rem;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+        
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 0.5rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+        
+        .error {
+            color: #dc3545;
+            font-size: 0.9rem;
+            margin-top: 0.25rem;
+        }
+        
+        .special-operations {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .special-operations h3 {
+            margin-bottom: 1rem;
+        }
+        
+        .special-operations .operation {
+            margin-bottom: 1rem;
+            padding: 1rem;
+            background: #f8f9fa;
+            border-radius: 4px;
+        }
+        
+        .special-operations .operation button {
+            margin-top: 0.5rem;
+        }
+        
+        .result {
+            margin-top: 0.5rem;
+            padding: 0.5rem;
+            background: #e9ecef;
+            border-radius: 4px;
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            z-index: 2000;
+            min-width: 300px;
+            max-width: 500px;
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        .notification.success {
+            background: #28a745;
+            color: white;
+        }
+        
+        .notification.error {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .notification.info {
+            background: #17a2b8;
+            color: white;
+        }
+        
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        
+        .notification-close {
+            float: right;
+            font-weight: bold;
+            cursor: pointer;
+            margin-left: 1rem;
+            opacity: 0.8;
+        }
+        
+        .notification-close:hover {
+            opacity: 1;
+        }
+        
+        .spinner-container {
+            display: none;
+            text-align: center;
+            padding: 2rem;
+            background: white;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            margin: 0 auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .spinner-text {
+            margin-top: 1rem;
+            color: #667eea;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>📦 Система управления продуктами</h1>
+    </header>
+    
+    <nav>
+        <button onclick="showProductsTable()">Продукты</button>
+        <button onclick="showCreateProduct()">Создать продукт</button>
+        <button onclick="showOrganizations()">Организации</button>
+        <button onclick="showSpecialOperations()">Специальные операции</button>
+    </nav>
+    
+    <div class="container" id="mainContent">
+        <div class="controls">
+            <input type="text" id="filterInput" placeholder="Фильтр по имени или номеру детали (точное совпадение)..." 
+                   onkeyup="applyFilter()" style="width: 400px;">
+            <select id="sortField" onchange="loadProducts()">
+                <option value="">Сортировка...</option>
+                <option value="name">По имени</option>
+                <option value="price">По цене</option>
+                <option value="rating">По рейтингу</option>
+                <option value="creationDate">По дате создания</option>
+            </select>
+            <select id="sortOrder" onchange="loadProducts()">
+                <option value="asc">По возрастанию</option>
+                <option value="desc">По убыванию</option>
+            </select>
+        </div>
+        
+        <div class="spinner-container" id="loadingSpinner">
+            <div class="spinner"></div>
+            <div class="spinner-text">Загрузка данных...</div>
+        </div>
+        
+        <div class="table-container">
+            <table id="productsTable">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Название</th>
+                        <th>Цена</th>
+                        <th>Рейтинг</th>
+                        <th>Единица измерения</th>
+                        <th>Производитель</th>
+                        <th>Номер детали</th>
+                        <th>Дата создания</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody id="productsTableBody">
+                    <tr><td colspan="9" style="text-align: center;">Загрузка...</td></tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="pagination" id="pagination"></div>
+    </div>
+    
+    <!-- Modal for Create/Edit Product -->
+    <div id="productModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h2 id="modalTitle">Создать продукт</h2>
+            <form id="productForm" onsubmit="saveProduct(event)">
+                <input type="hidden" id="productId">
+                
+                <div class="form-group">
+                    <label>Название *</label>
+                    <input type="text" id="name" required>
+                    <div class="error" id="nameError"></div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Координата X *</label>
+                        <input type="number" id="coordX" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Координата Y (больше -30) *</label>
+                        <input type="number" id="coordY" step="0.01" min="-29.99" required>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Единица измерения *</label>
+                        <select id="unitOfMeasure" required>
+                            <option value="">Выберите...</option>
+                            <option value="KILOGRAMS">Килограммы</option>
+                            <option value="LITERS">Литры</option>
+                            <option value="MILLILITERS">Миллилитры</option>
+                            <option value="GRAMS">Граммы</option>
+                            <option value="MILLIGRAMS">Миллиграммы</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Производитель *</label>
+                        <select id="manufacturerId" required>
+                            <option value="">Выберите...</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Цена (больше 0) *</label>
+                        <input type="number" id="price" step="0.01" min="0.01" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Стоимость производства</label>
+                        <input type="number" id="manufactureCost">
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Рейтинг (больше 0) *</label>
+                        <input type="number" id="rating" step="0.01" min="0.01" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Номер детали</label>
+                        <input type="text" id="partNumber">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label>Владелец (опционально)</label>
+                    <div style="border: 1px solid #ddd; padding: 1rem; border-radius: 4px; background: #f8f9fa;">
+                        <div class="form-group">
+                            <label>Имя</label>
+                            <input type="text" id="ownerName">
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Цвет глаз</label>
+                                <select id="ownerEyeColor">
+                                    <option value="">Выберите...</option>
+                                    <option value="GREEN">Зеленый</option>
+                                    <option value="BLACK">Черный</option>
+                                    <option value="BLUE">Синий</option>
+                                    <option value="WHITE">Белый</option>
+                                    <option value="BROWN">Коричневый</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Цвет волос</label>
+                                <select id="ownerHairColor">
+                                    <option value="">Выберите...</option>
+                                    <option value="GREEN">Зеленый</option>
+                                    <option value="BLACK">Черный</option>
+                                    <option value="BLUE">Синий</option>
+                                    <option value="WHITE">Белый</option>
+                                    <option value="BROWN">Коричневый</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Вес (больше 0)</label>
+                                <input type="number" id="ownerWeight" step="0.01" min="0.01">
+                            </div>
+                            <div class="form-group">
+                                <label>Национальность</label>
+                                <select id="ownerNationality">
+                                    <option value="">Выберите...</option>
+                                    <option value="FRANCE">Франция</option>
+                                    <option value="SOUTH_KOREA">Южная Корея</option>
+                                    <option value="JAPAN">Япония</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Местоположение (опционально)</label>
+                            <div style="border: 1px solid #ddd; padding: 0.5rem; border-radius: 4px; margin-top: 0.5rem;">
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label>X</label>
+                                        <input type="number" id="ownerLocationX">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Y</label>
+                                        <input type="number" id="ownerLocationY">
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label>Название (макс 832 символа)</label>
+                                    <input type="text" id="ownerLocationName" maxlength="832">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div style="margin-top: 1.5rem;">
+                    <button type="submit" class="btn btn-edit">Сохранить</button>
+                    <button type="button" class="btn" onclick="closeModal()" style="background: #6c757d; color: white; margin-left: 0.5rem;">Отмена</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Modal for View Product -->
+    <div id="viewModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeViewModal()">&times;</span>
+            <h2>Информация о продукте</h2>
+            <div id="productDetails"></div>
+        </div>
+    </div>
+    
+    <!-- Modal for Create/Edit Organization -->
+    <div id="organizationModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeOrganizationModal()">&times;</span>
+            <h2 id="organizationModalTitle">Создать организацию</h2>
+            <form id="organizationForm" onsubmit="saveOrganization(event)">
+                <input type="hidden" id="organizationId">
+                
+                <div class="form-group">
+                    <label>Название *</label>
+                    <input type="text" id="orgName" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>Тип организации</label>
+                    <select id="orgType">
+                        <option value="">Не указано</option>
+                        <option value="COMMERCIAL">Коммерческая</option>
+                        <option value="PUBLIC">Публичная</option>
+                        <option value="TRUST">Траст</option>
+                        <option value="PRIVATE_LIMITED_COMPANY">ООО</option>
+                        <option value="OPEN_JOINT_STOCK_COMPANY">ОАО</option>
+                    </select>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Годовой оборот (больше 0, млн$) *</label>
+                        <input type="number" id="orgAnnualTurnover" min="1" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Количество сотрудников (больше 0) *</label>
+                        <input type="number" id="orgEmployeesCount" min="1" required>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label>Рейтинг (больше 0) *</label>
+                    <input type="number" id="orgRating" step="0.01" min="0.01" required>
+                </div>
+                
+                <h3 style="margin-top: 1.5rem; margin-bottom: 1rem;">Официальный адрес (опционально)</h3>
+                <div style="border: 1px solid #ddd; padding: 1rem; border-radius: 4px; background: #f8f9fa; margin-bottom: 1rem;">
+                    <div class="form-group">
+                        <label>Улица</label>
+                        <input type="text" id="orgOfficialStreet">
+                    </div>
+                    <div class="form-group">
+                        <label>Город (опционально)</label>
+                        <div style="border: 1px solid #ddd; padding: 0.5rem; border-radius: 4px; margin-top: 0.5rem;">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>X</label>
+                                    <input type="number" id="orgOfficialTownX">
+                                </div>
+                                <div class="form-group">
+                                    <label>Y</label>
+                                    <input type="number" id="orgOfficialTownY">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Название (макс 832 символа)</label>
+                                <input type="text" id="orgOfficialTownName" maxlength="832">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <h3 style="margin-top: 1.5rem; margin-bottom: 1rem;">Почтовый адрес *</h3>
+                <div style="border: 1px solid #ddd; padding: 1rem; border-radius: 4px; background: #f8f9fa;">
+                    <div class="form-group">
+                        <label>Улица</label>
+                        <input type="text" id="orgPostalStreet">
+                    </div>
+                    <div class="form-group">
+                        <label>Город *</label>
+                        <div style="border: 1px solid #ddd; padding: 0.5rem; border-radius: 4px; margin-top: 0.5rem;">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>X *</label>
+                                    <input type="number" id="orgPostalTownX" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>Y *</label>
+                                    <input type="number" id="orgPostalTownY" required>
+                                    <small style="color: #666;">(Long - целое число)</small>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Название (макс 832 символа) *</label>
+                                <input type="text" id="orgPostalTownName" maxlength="832" required>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div style="margin-top: 1.5rem;">
+                    <button type="submit" class="btn btn-edit">Сохранить</button>
+                    <button type="button" class="btn" onclick="closeOrganizationModal()" style="background: #6c757d; color: white; margin-left: 0.5rem;">Отмена</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js" onerror="console.warn('Failed to load SockJS')"></script>
+    <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js" onerror="console.warn('Failed to load Stomp')"></script>
+    <script>
+        let currentPage = 0;
+        const pageSize = 10;
+        let sortField = '';
+        let sortOrder = 'asc';
+        let filter = '';
+        let stompClient = null;
+        
+        function getBasePath() {
+            const pathname = window.location.pathname;
+            if (pathname.endsWith('index.html')) {
+                return pathname.substring(0, pathname.lastIndexOf('/'));
+            }
+            if (pathname.endsWith('/')) {
+                return pathname.substring(0, pathname.length - 1);
+            }
+            const lastSlash = pathname.lastIndexOf('/');
+            return lastSlash > 0 ? pathname.substring(0, lastSlash) : '';
+        }
+        
+        const BASE_PATH = getBasePath();
+        console.log('Base path detected:', BASE_PATH);
+        
+        // WebSocket connection
+        let reconnectAttempts = 0;
+        const maxReconnectAttempts = 5;
+        
+        function connectWebSocket() {
+            try {
+                // Check if SockJS is available
+                if (typeof SockJS === 'undefined') {
+                    console.warn('SockJS library not loaded, WebSocket features disabled');
+                    return;
+                }
+                
+                // Check if Stomp is available
+                if (typeof Stomp === 'undefined') {
+                    console.warn('Stomp library not loaded, WebSocket features disabled');
+                    return;
+                }
+                
+                // Disconnect existing connection if any
+                if (stompClient && stompClient.connected) {
+                    stompClient.disconnect();
+                }
+                
+                const socket = new SockJS(BASE_PATH + '/ws');
+                stompClient = Stomp.over(socket);
+                
+                // Disable debug logging
+                stompClient.debug = function(str) {
+                    // Uncomment for debugging: console.log('STOMP: ' + str);
+                };
+                
+                stompClient.connect({}, function(frame) {
+                    console.log('WebSocket connected successfully');
+                    reconnectAttempts = 0; // Reset reconnect attempts on successful connection
+                    
+                    // Subscribe to products topic
+                    stompClient.subscribe('/topic/products', function(message) {
+                        try {
+                            const update = JSON.parse(message.body);
+                            console.log('Received product update:', update);
+                            
+                            // Reload products table if it's visible
+                            const mainContent = document.getElementById('mainContent');
+                            if (mainContent && mainContent.style.display !== 'none') {
+                                loadProducts();
+                            }
+                            
+                            // Show notification (only if not the current user's action)
+                            const type = update.type;
+                            if (type === 'CREATE') {
+                                showNotification('Новый продукт добавлен', 'info');
+                            } else if (type === 'UPDATE') {
+                                showNotification('Продукт обновлен', 'info');
+                            } else if (type === 'DELETE') {
+                                showNotification('Продукт удален', 'info');
+                            }
+                        } catch (e) {
+                            console.error('Error parsing WebSocket message:', e);
+                        }
+                    });
+                    
+                    // Subscribe to organizations topic
+                    stompClient.subscribe('/topic/organizations', function(message) {
+                        try {
+                            const update = JSON.parse(message.body);
+                            console.log('Received organization update:', update);
+                            
+                            // Reload organizations table if it's visible
+                            const orgContent = document.getElementById('organizationsContent');
+                            if (orgContent && orgContent.style.display !== 'none') {
+                                loadOrganizationsList();
+                            }
+                            
+                            // Always reload organizations dropdown for product form
+                            loadOrganizations();
+                            
+                            // Show notification (only if not the current user's action)
+                            const type = update.type;
+                            if (type === 'CREATE') {
+                                showNotification('Новая организация добавлена', 'info');
+                            } else if (type === 'UPDATE') {
+                                showNotification('Организация обновлена', 'info');
+                            } else if (type === 'DELETE') {
+                                showNotification('Организация удалена', 'info');
+                            }
+                        } catch (e) {
+                            console.error('Error parsing WebSocket message:', e);
+                        }
+                    });
+                }, function(error) {
+                    console.error('WebSocket connection failed:', error);
+                    reconnectAttempts++;
+                    
+                    // Try to reconnect if we haven't exceeded max attempts
+                    if (reconnectAttempts < maxReconnectAttempts) {
+                        const delay = Math.min(5000 * reconnectAttempts, 30000); // Exponential backoff, max 30s
+                        console.log(`Attempting to reconnect WebSocket in ${delay/1000} seconds (attempt ${reconnectAttempts}/${maxReconnectAttempts})...`);
+                        setTimeout(function() {
+                            connectWebSocket();
+                        }, delay);
+                    } else {
+                        console.error('Max WebSocket reconnection attempts reached. Please refresh the page.');
+                        showNotification('Соединение с сервером потеряно. Пожалуйста, обновите страницу.', 'error');
+                    }
+                });
+            } catch (error) {
+                console.error('Error initializing WebSocket:', error);
+                reconnectAttempts++;
+                if (reconnectAttempts < maxReconnectAttempts) {
+                    setTimeout(function() {
+                        connectWebSocket();
+                    }, 5000);
+                }
+            }
+        }
+        
+        // Notification function
+        function showNotification(message, type = 'info') {
+            // Remove existing notifications
+            const existing = document.querySelectorAll('.notification');
+            existing.forEach(n => n.remove());
+            
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.innerHTML = `
+                <span>${message}</span>
+                <span class="notification-close" onclick="this.parentElement.remove()">&times;</span>
+            `;
+            
+            document.body.appendChild(notification);
+            
+            // Auto-remove after 5 seconds
+            setTimeout(() => {
+                if (notification.parentElement) {
+                    notification.remove();
+                }
+            }, 5000);
+        }
+        
+        // Translation functions for enum values
+        function translateUnitOfMeasure(value) {
+            const translations = {
+                'KILOGRAMS': 'Килограммы',
+                'LITERS': 'Литры',
+                'MILLILITERS': 'Миллилитры',
+                'GRAMS': 'Граммы',
+                'MILLIGRAMS': 'Миллиграммы'
+            };
+            return translations[value] || value;
+        }
+        
+        function translateColor(value) {
+            const translations = {
+                'GREEN': 'Зеленый',
+                'BLACK': 'Черный',
+                'BLUE': 'Синий',
+                'WHITE': 'Белый',
+                'BROWN': 'Коричневый'
+            };
+            return translations[value] || value;
+        }
+        
+        function translateNationality(value) {
+            const translations = {
+                'FRANCE': 'Франция',
+                'SOUTH_KOREA': 'Южная Корея',
+                'JAPAN': 'Япония'
+            };
+            return translations[value] || value;
+        }
+        
+        function translateOrganizationType(value) {
+            const translations = {
+                'COMMERCIAL': 'Коммерческая',
+                'PUBLIC': 'Публичная',
+                'TRUST': 'Траст',
+                'PRIVATE_LIMITED_COMPANY': 'ООО',
+                'OPEN_JOINT_STOCK_COMPANY': 'ОАО'
+            };
+            return translations[value] || value;
+        }
+        
+        function formatAnnualTurnover(value) {
+            if (!value) return '';
+            return value + ' млн$';
+        }
+        
+        // Show/hide loading spinner
+        function showLoadingSpinner() {
+            const spinner = document.getElementById('loadingSpinner');
+            if (spinner) {
+                spinner.style.display = 'block';
+            }
+        }
+        
+        function hideLoadingSpinner() {
+            const spinner = document.getElementById('loadingSpinner');
+            if (spinner) {
+                spinner.style.display = 'none';
+            }
+        }
+        
+        // Load products
+        async function loadProducts() {
+            try {
+                showLoadingSpinner();
+                
+                const params = new URLSearchParams({
+                    page: currentPage,
+                    size: pageSize
+                });
+                if (sortField) {
+                    params.append('sortField', sortField);
+                    params.append('sortOrder', sortOrder);
+                }
+                if (filter) {
+                    params.append('filter', filter);
+                }
+                
+                const response = await fetch(`${BASE_PATH}/api/products?${params}`);
+                
+                if (!response.ok) {
+                    const contentType = response.headers.get('content-type');
+                    if (contentType && contentType.includes('application/json')) {
+                        const error = await response.json();
+                        console.error('Error loading products:', error);
+                        showNotification('Ошибка загрузки продуктов: ' + (error.error || 'Неизвестная ошибка'), 'error');
+                    } else {
+                        const text = await response.text();
+                        console.error('Error loading products:', text);
+                        showNotification('Ошибка загрузки продуктов (код ' + response.status + ')', 'error');
+                    }
+                    document.getElementById('productsTableBody').innerHTML = 
+                        '<tr><td colspan="9" style="text-align: center; color: red;">Ошибка загрузки данных</td></tr>';
+                    return;
+                }
+                
+                const data = await response.json();
+                
+                const tbody = document.getElementById('productsTableBody');
+                tbody.innerHTML = '';
+                
+                if (data.content && data.content.length > 0) {
+                    data.content.forEach(product => {
+                        const row = tbody.insertRow();
+                        row.innerHTML = `
+                            <td>${product.id}</td>
+                            <td>${product.name || ''}</td>
+                            <td>${product.price || ''}</td>
+                            <td>${product.rating || ''}</td>
+                            <td>${translateUnitOfMeasure(product.unitOfMeasure) || ''}</td>
+                            <td>${product.manufacturer ? product.manufacturer.name : ''}</td>
+                            <td>${product.partNumber || ''}</td>
+                            <td>${product.creationDate || ''}</td>
+                            <td>
+                                <div class="action-buttons">
+                                    <button class="btn btn-view" onclick="viewProduct(${product.id})">Просмотр</button>
+                                    <button class="btn btn-edit" onclick="editProduct(${product.id})">Редактировать</button>
+                                    <button class="btn btn-delete" onclick="deleteProduct(${product.id})">Удалить</button>
+                                </div>
+                            </td>
+                        `;
+                    });
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="9" style="text-align: center;">Нет данных</td></tr>';
+                }
+                
+                updatePagination(data);
+            } catch (error) {
+                console.error('Error loading products:', error);
+                document.getElementById('productsTableBody').innerHTML = 
+                    '<tr><td colspan="9" style="text-align: center; color: red;">Ошибка загрузки данных: ' + error.message + '</td></tr>';
+                showNotification('Ошибка загрузки продуктов: ' + error.message, 'error');
+            } finally {
+                hideLoadingSpinner();
+            }
+        }
+        
+        function updatePagination(data) {
+            const pagination = document.getElementById('pagination');
+            const totalPages = data.totalPages || 0;
+            
+            pagination.innerHTML = `
+                <button onclick="changePage(0)" ${currentPage === 0 ? 'disabled' : ''}>Первая</button>
+                <button onclick="changePage(${currentPage - 1})" ${currentPage === 0 ? 'disabled' : ''}>Предыдущая</button>
+                <span>Страница ${currentPage + 1} из ${totalPages || 1}</span>
+                <button onclick="changePage(${currentPage + 1})" ${currentPage >= totalPages - 1 ? 'disabled' : ''}>Следующая</button>
+                <button onclick="changePage(${totalPages - 1})" ${currentPage >= totalPages - 1 ? 'disabled' : ''}>Последняя</button>
+            `;
+        }
+        
+        function changePage(page) {
+            currentPage = page;
+            loadProducts();
+        }
+        
+        function applyFilter() {
+            filter = document.getElementById('filterInput').value;
+            currentPage = 0;
+            loadProducts();
+        }
+        
+        document.getElementById('sortField').addEventListener('change', function() {
+            sortField = this.value;
+            loadProducts();
+        });
+        
+        document.getElementById('sortOrder').addEventListener('change', function() {
+            sortOrder = this.value;
+            loadProducts();
+        });
+        
+        // Load organizations for dropdown
+        async function loadOrganizations(selectedId = null) {
+            try {
+                const response = await fetch(BASE_PATH + '/api/organizations');
+                const organizations = await response.json();
+                
+                const manufacturerSelect = document.getElementById('manufacturerId');
+                manufacturerSelect.innerHTML = '<option value="">Выберите...</option>';
+                
+                if (Array.isArray(organizations)) {
+                    organizations.forEach(org => {
+                        const option = document.createElement('option');
+                        option.value = org.id;
+                        option.textContent = org.name;
+                        manufacturerSelect.appendChild(option);
+                    });
+                    
+                    // Set selected value if provided
+                    if (selectedId !== null && selectedId !== '') {
+                        manufacturerSelect.value = selectedId;
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading organizations:', error);
+            }
+        }
+        
+        // Show create form
+        async function showCreateProduct() {
+            document.getElementById('modalTitle').textContent = 'Создать продукт';
+            document.getElementById('productForm').reset();
+            document.getElementById('productId').value = '';
+            
+            // Reset all select fields
+            document.getElementById('unitOfMeasure').value = '';
+            document.getElementById('manufacturerId').value = '';
+            document.getElementById('ownerEyeColor').value = '';
+            document.getElementById('ownerHairColor').value = '';
+            document.getElementById('ownerNationality').value = '';
+            
+            document.getElementById('productModal').style.display = 'block';
+            await loadOrganizations();
+        }
+        
+        // Edit product
+        async function editProduct(id) {
+            try {
+                const response = await fetch(`${BASE_PATH}/api/products/${id}`);
+                const product = await response.json();
+                
+                document.getElementById('modalTitle').textContent = 'Редактировать продукт';
+                document.getElementById('productId').value = product.id;
+                document.getElementById('name').value = product.name || '';
+                document.getElementById('coordX').value = product.coordinates?.x || '';
+                document.getElementById('coordY').value = product.coordinates?.y || '';
+                document.getElementById('price').value = product.price || '';
+                document.getElementById('manufactureCost').value = product.manufactureCost || '';
+                document.getElementById('rating').value = product.rating || '';
+                document.getElementById('partNumber').value = product.partNumber || '';
+                
+                // Owner fields
+                if (product.owner) {
+                    document.getElementById('ownerName').value = product.owner.name || '';
+                    document.getElementById('ownerWeight').value = product.owner.weight || '';
+                    if (product.owner.location) {
+                        document.getElementById('ownerLocationX').value = product.owner.location.x || '';
+                        document.getElementById('ownerLocationY').value = product.owner.location.y || '';
+                        document.getElementById('ownerLocationName').value = product.owner.location.name || '';
+                    }
+                } else {
+                    // Clear owner fields if no owner
+                    document.getElementById('ownerName').value = '';
+                    document.getElementById('ownerEyeColor').value = '';
+                    document.getElementById('ownerHairColor').value = '';
+                    document.getElementById('ownerWeight').value = '';
+                    document.getElementById('ownerNationality').value = '';
+                    document.getElementById('ownerLocationX').value = '';
+                    document.getElementById('ownerLocationY').value = '';
+                    document.getElementById('ownerLocationName').value = '';
+                }
+                
+                // Load organizations first, then set select values
+                await loadOrganizations(product.manufacturer?.id || '');
+                
+                // Set select values after organizations are loaded
+                document.getElementById('unitOfMeasure').value = product.unitOfMeasure || '';
+                if (product.owner) {
+                    document.getElementById('ownerEyeColor').value = product.owner.eyeColor || '';
+                    document.getElementById('ownerHairColor').value = product.owner.hairColor || '';
+                    document.getElementById('ownerNationality').value = product.owner.nationality || '';
+                }
+                
+                document.getElementById('productModal').style.display = 'block';
+            } catch (error) {
+                alert('Ошибка загрузки продукта: ' + error.message);
+            }
+        }
+        
+        // View product
+        async function viewProduct(id) {
+            try {
+                const response = await fetch(`${BASE_PATH}/api/products/${id}`);
+                const product = await response.json();
+                
+                const details = document.getElementById('productDetails');
+                let html = `
+                    <p><strong>ID:</strong> ${product.id}</p>
+                    <p><strong>Название:</strong> ${product.name || ''}</p>
+                    <p><strong>Координаты:</strong> X: ${product.coordinates?.x || ''}, Y: ${product.coordinates?.y || ''}</p>
+                    <p><strong>Цена:</strong> ${product.price || ''}</p>
+                    <p><strong>Рейтинг:</strong> ${product.rating || ''}</p>
+                    <p><strong>Единица измерения:</strong> ${translateUnitOfMeasure(product.unitOfMeasure) || ''}</p>
+                    <p><strong>Стоимость производства:</strong> ${product.manufactureCost || ''}</p>
+                    <p><strong>Номер детали:</strong> ${product.partNumber || 'Не указан'}</p>
+                    <p><strong>Дата создания:</strong> ${product.creationDate || ''}</p>
+                    <h3>Производитель:</h3>
+                `;
+                
+                if (product.manufacturer) {
+                    html += `
+                        <p><strong>ID:</strong> ${product.manufacturer.id}</p>
+                        <p><strong>Название:</strong> ${product.manufacturer.name || ''}</p>
+                        <p><strong>Годовой оборот:</strong> ${formatAnnualTurnover(product.manufacturer.annualTurnover)}</p>
+                        <p><strong>Количество сотрудников:</strong> ${product.manufacturer.employeesCount || ''}</p>
+                        <p><strong>Рейтинг:</strong> ${product.manufacturer.rating || ''}</p>
+                        <p><strong>Тип:</strong> ${translateOrganizationType(product.manufacturer.type) || 'Не указан'}</p>
+                    `;
+                }
+                
+                if (product.owner) {
+                    html += `
+                        <h3>Владелец:</h3>
+                        <p><strong>Имя:</strong> ${product.owner.name || ''}</p>
+                        <p><strong>Цвет глаз:</strong> ${translateColor(product.owner.eyeColor) || ''}</p>
+                        <p><strong>Цвет волос:</strong> ${translateColor(product.owner.hairColor) || ''}</p>
+                        <p><strong>Вес:</strong> ${product.owner.weight || ''}</p>
+                        <p><strong>Национальность:</strong> ${translateNationality(product.owner.nationality) || ''}</p>
+                    `;
+                    if (product.owner.location) {
+                        html += `
+                            <p><strong>Местоположение:</strong> X: ${product.owner.location.x || ''}, Y: ${product.owner.location.y || ''}, Название: ${product.owner.location.name || ''}</p>
+                        `;
+                    }
+                }
+                
+                html += `
+                    <div style="margin-top: 1rem;">
+                        <button class="btn btn-edit" onclick="editProduct(${product.id}); closeViewModal();">Редактировать</button>
+                    </div>
+                `;
+                
+                details.innerHTML = html;
+                document.getElementById('viewModal').style.display = 'block';
+            } catch (error) {
+                alert('Ошибка загрузки продукта: ' + error.message);
+            }
+        }
+        
+        // Save product
+        async function saveProduct(event) {
+            event.preventDefault();
+            
+            // Validate required fields
+            const name = document.getElementById('name').value.trim();
+            if (!name) {
+                alert('Название продукта обязательно');
+                return;
+            }
+            
+            const coordX = document.getElementById('coordX').value;
+            const coordY = document.getElementById('coordY').value;
+            if (!coordX || !coordY) {
+                alert('Координаты X и Y обязательны');
+                return;
+            }
+            
+            const unitOfMeasure = document.getElementById('unitOfMeasure').value;
+            if (!unitOfMeasure) {
+                alert('Единица измерения обязательна');
+                return;
+            }
+            
+            const price = parseFloat(document.getElementById('price').value);
+            if (!price || price <= 0) {
+                alert('Цена должна быть больше 0');
+                return;
+            }
+            
+            const rating = parseFloat(document.getElementById('rating').value);
+            if (!rating || rating <= 0) {
+                alert('Рейтинг должен быть больше 0');
+                return;
+            }
+            
+            const manufacturerId = document.getElementById('manufacturerId').value;
+            if (!manufacturerId) {
+                alert('Производитель обязателен');
+                return;
+            }
+            
+            const id = document.getElementById('productId').value;
+            const product = {
+                name: name,
+                coordinates: {
+                    x: parseInt(coordX),
+                    y: parseFloat(coordY)
+                },
+                unitOfMeasure: unitOfMeasure,
+                price: price,
+                manufactureCost: parseInt(document.getElementById('manufactureCost').value) || 0,
+                rating: rating,
+                partNumber: document.getElementById('partNumber').value.trim() || null,
+                manufacturer: { id: parseInt(manufacturerId) }
+            };
+            
+            // Owner (only if name is provided and all required fields are filled)
+            const ownerName = document.getElementById('ownerName').value.trim();
+            if (ownerName) {
+                const eyeColor = document.getElementById('ownerEyeColor').value;
+                const hairColor = document.getElementById('ownerHairColor').value;
+                const nationality = document.getElementById('ownerNationality').value;
+                const ownerWeight = document.getElementById('ownerWeight').value;
+                
+                // Validate required fields for owner
+                if (!eyeColor || !hairColor || !nationality) {
+                    alert('Если указан владелец, все обязательные поля должны быть заполнены: цвет глаз, цвет волос, национальность');
+                    return;
+                }
+                
+                // Weight must be greater than 0 if owner is specified
+                if (!ownerWeight || parseFloat(ownerWeight) <= 0) {
+                    alert('Вес владельца должен быть больше 0');
+                    return;
+                }
+                
+                product.owner = {
+                    name: ownerName,
+                    eyeColor: eyeColor,
+                    hairColor: hairColor,
+                    weight: parseFloat(ownerWeight),
+                    nationality: nationality
+                };
+                
+                // Location is optional, but if any field is filled, create location
+                const locX = document.getElementById('ownerLocationX').value;
+                const locY = document.getElementById('ownerLocationY').value;
+                const locName = document.getElementById('ownerLocationName').value.trim();
+                if (locX || locY || locName) {
+                    // If location is provided, all fields should be filled (according to Location validation)
+                    if (locX && locY && locName) {
+                        product.owner.location = {
+                            x: parseInt(locX),
+                            y: parseInt(locY),
+                            name: locName
+                        };
+                    } else {
+                        alert('Если указано местоположение владельца, все поля (X, Y, Название) должны быть заполнены');
+                        return;
+                    }
+                }
+            }
+            
+            try {
+                const url = id ? `${BASE_PATH}/api/products/${id}` : `${BASE_PATH}/api/products`;
+                const method = id ? 'PUT' : 'POST';
+                
+                const response = await fetch(url, {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(product)
+                });
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    closeModal();
+                    loadProducts();
+                    // Show success message
+                    showNotification('Продукт успешно ' + (id ? 'обновлен' : 'создан') + '!', 'success');
+                } else {
+                    const contentType = response.headers.get('content-type');
+                    if (contentType && contentType.includes('application/json')) {
+                        const error = await response.json();
+                        let errorMessage = error.error || error.message || 'Неизвестная ошибка';
+                        
+                        // Show validation errors if available
+                        if (error.errors) {
+                            const errorDetails = Object.entries(error.errors)
+                                .map(([field, msg]) => `${field}: ${msg}`)
+                                .join('\n');
+                            errorMessage += '\n\nДетали валидации:\n' + errorDetails;
+                        }
+                        
+                        // Show additional details if available
+                        if (error.details) {
+                            errorMessage += '\n\nПодробности: ' + error.details;
+                        }
+                        
+                        showNotification('Ошибка: ' + errorMessage, 'error');
+                    } else {
+                        const text = await response.text();
+                        showNotification('Ошибка сохранения (код ' + response.status + ')', 'error');
+                        console.error('Server error:', text);
+                    }
+                }
+            } catch (error) {
+                console.error('Error saving product:', error);
+                showNotification('Ошибка сохранения: ' + error.message, 'error');
+            }
+        }
+        
+        // Delete product
+        async function deleteProduct(id) {
+            if (!confirm('Вы уверены, что хотите удалить этот продукт?')) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${BASE_PATH}/api/products/${id}`, {
+                    method: 'DELETE'
+                });
+                
+                if (response.ok) {
+                    loadProducts();
+                    showNotification('Продукт успешно удален!', 'success');
+                } else {
+                    const error = await response.json();
+                    showNotification('Ошибка удаления: ' + (error.error || 'Неизвестная ошибка'), 'error');
+                }
+            } catch (error) {
+                showNotification('Ошибка удаления: ' + error.message, 'error');
+            }
+        }
+        
+        function closeModal() {
+            document.getElementById('productModal').style.display = 'none';
+        }
+        
+        function closeViewModal() {
+            document.getElementById('viewModal').style.display = 'none';
+        }
+        
+        function showProductsTable() {
+            document.getElementById('mainContent').style.display = 'block';
+            if (document.getElementById('organizationsContent')) {
+                document.getElementById('organizationsContent').style.display = 'none';
+            }
+            if (document.getElementById('specialOpsContent')) {
+                document.getElementById('specialOpsContent').style.display = 'none';
+            }
+            loadProducts();
+        }
+        
+        function showOrganizations() {
+            if (!document.getElementById('organizationsContent')) {
+                const div = document.createElement('div');
+                div.id = 'organizationsContent';
+                div.className = 'container';
+                div.innerHTML = `
+                    <div class="controls">
+                        <button class="btn btn-edit" onclick="showCreateOrganization()">Создать организацию</button>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Название</th>
+                                    <th>Годовой оборот</th>
+                                    <th>Сотрудники</th>
+                                    <th>Рейтинг</th>
+                                    <th>Тип</th>
+                                    <th>Действия</th>
+                                </tr>
+                            </thead>
+                            <tbody id="organizationsTableBody"></tbody>
+                        </table>
+                    </div>
+                `;
+                document.body.appendChild(div);
+            }
+            document.getElementById('mainContent').style.display = 'none';
+            document.getElementById('organizationsContent').style.display = 'block';
+            if (document.getElementById('specialOpsContent')) {
+                document.getElementById('specialOpsContent').style.display = 'none';
+            }
+            loadOrganizationsList();
+        }
+        
+        async function loadOrganizationsList() {
+            try {
+                const response = await fetch(BASE_PATH + '/api/organizations');
+                
+                if (!response.ok) {
+                    const error = await response.json().catch(() => ({ error: 'Ошибка загрузки организаций' }));
+                    console.error('Error loading organizations:', error);
+                    document.getElementById('organizationsTableBody').innerHTML = 
+                        '<tr><td colspan="7" style="text-align: center; color: red;">Ошибка загрузки: ' + (error.error || 'Неизвестная ошибка') + '</td></tr>';
+                    return;
+                }
+                
+                const organizations = await response.json();
+                
+                const tbody = document.getElementById('organizationsTableBody');
+                tbody.innerHTML = '';
+                
+                if (!Array.isArray(organizations)) {
+                    console.error('Organizations is not an array:', organizations);
+                    tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: red;">Ошибка: получены некорректные данные</td></tr>';
+                    return;
+                }
+                
+                if (organizations.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" style="text-align: center;">Нет организаций</td></tr>';
+                    return;
+                }
+                
+                organizations.forEach(org => {
+                    const row = tbody.insertRow();
+                    row.innerHTML = `
+                        <td>${org.id}</td>
+                        <td>${org.name || ''}</td>
+                        <td>${formatAnnualTurnover(org.annualTurnover)}</td>
+                        <td>${org.employeesCount || ''}</td>
+                        <td>${org.rating || ''}</td>
+                        <td>${translateOrganizationType(org.type) || ''}</td>
+                        <td>
+                            <div class="action-buttons">
+                                <button class="btn btn-edit" onclick="editOrganization(${org.id})">Редактировать</button>
+                                <button class="btn btn-delete" onclick="deleteOrganization(${org.id})">Удалить</button>
+                            </div>
+                        </td>
+                    `;
+                });
+            } catch (error) {
+                console.error('Error loading organizations:', error);
+                document.getElementById('organizationsTableBody').innerHTML = 
+                    '<tr><td colspan="7" style="text-align: center; color: red;">Ошибка загрузки: ' + error.message + '</td></tr>';
+            }
+        }
+        
+        async function deleteOrganization(id) {
+            if (!confirm('Вы уверены? Это удалит все связанные продукты.')) return;
+            try {
+                const response = await fetch(`${BASE_PATH}/api/organizations/${id}`, { method: 'DELETE' });
+                if (response.ok) {
+                    loadOrganizationsList();
+                    loadProducts();
+                    showNotification('Организация успешно удалена!', 'success');
+                } else {
+                    const error = await response.json();
+                    showNotification('Ошибка удаления: ' + (error.error || 'Неизвестная ошибка'), 'error');
+                }
+            } catch (error) {
+                showNotification('Ошибка: ' + error.message, 'error');
+            }
+        }
+        
+        function showCreateOrganization() {
+            document.getElementById('organizationModalTitle').textContent = 'Создать организацию';
+            document.getElementById('organizationForm').reset();
+            document.getElementById('organizationId').value = '';
+            
+            // Reset select field
+            document.getElementById('orgType').value = '';
+            
+            document.getElementById('organizationModal').style.display = 'block';
+        }
+        
+        async function saveOrganization(event) {
+            event.preventDefault();
+            
+            const id = document.getElementById('organizationId').value;
+            
+            // Helper function to parse integer or return null
+            function parseIntOrNull(value) {
+                const parsed = parseInt(value);
+                return isNaN(parsed) ? null : parsed;
+            }
+            
+            // Helper function to parse long or return null
+            // JavaScript numbers are always 64-bit floats, but we need to ensure it's treated as integer
+            function parseLongOrNull(value) {
+                if (!value || value === '') return null;
+                const parsed = parseInt(value, 10);
+                return isNaN(parsed) ? null : parsed;
+            }
+            
+            // Postal address is required (will be validated below)
+            const postalTownX = document.getElementById('orgPostalTownX').value;
+            const postalTownY = document.getElementById('orgPostalTownY').value;
+            
+            // Validate required fields
+            const orgName = document.getElementById('orgName').value.trim();
+            if (!orgName) {
+                alert('Название организации обязательно');
+                return;
+            }
+            
+            const postalTownName = document.getElementById('orgPostalTownName').value.trim();
+            if (!postalTownName) {
+                alert('Название города в почтовом адресе обязательно');
+                return;
+            }
+            
+            if (!postalTownX || !postalTownY) {
+                alert('Координаты X и Y города в почтовом адресе обязательны');
+                return;
+            }
+            
+            const organization = {
+                name: orgName,
+                type: document.getElementById('orgType').value || null,
+                annualTurnover: parseInt(document.getElementById('orgAnnualTurnover').value),
+                employeesCount: parseInt(document.getElementById('orgEmployeesCount').value),
+                rating: parseFloat(document.getElementById('orgRating').value),
+                postalAddress: {
+                    street: document.getElementById('orgPostalStreet').value.trim() || null,
+                    town: {
+                        x: parseIntOrNull(postalTownX),
+                        y: parseLongOrNull(postalTownY),
+                        name: postalTownName
+                    }
+                }
+            };
+            
+            // Official address (optional)
+            const officialStreet = document.getElementById('orgOfficialStreet').value.trim();
+            const officialTownX = document.getElementById('orgOfficialTownX').value;
+            const officialTownY = document.getElementById('orgOfficialTownY').value;
+            const officialTownName = document.getElementById('orgOfficialTownName').value.trim();
+            
+            if (officialStreet || officialTownX || officialTownY || officialTownName) {
+                organization.officialAddress = {
+                    street: officialStreet || null,
+                    town: null
+                };
+                
+                // Only create town if at least one field is filled
+                if (officialTownX || officialTownY || officialTownName) {
+                    organization.officialAddress.town = {
+                        x: parseIntOrNull(officialTownX),
+                        y: parseLongOrNull(officialTownY),
+                        name: officialTownName || null
+                    };
+                }
+            }
+            
+            try {
+                const url = id ? `${BASE_PATH}/api/organizations/${id}` : `${BASE_PATH}/api/organizations`;
+                const method = id ? 'PUT' : 'POST';
+                
+                console.log('Sending organization:', JSON.stringify(organization, null, 2));
+                
+                const response = await fetch(url, {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(organization)
+                });
+                
+                if (response.ok) {
+                    closeOrganizationModal();
+                    loadOrganizationsList();
+                    loadOrganizations(); // Reload for product form dropdown
+                    showNotification('Организация успешно ' + (id ? 'обновлена' : 'создана') + '!', 'success');
+                } else {
+                    const contentType = response.headers.get('content-type');
+                    if (contentType && contentType.includes('application/json')) {
+                        const error = await response.json();
+                        let errorMessage = error.error || 'Неизвестная ошибка';
+                        
+                        // Show validation errors if available
+                        if (error.errors) {
+                            const errorDetails = Object.entries(error.errors)
+                                .map(([field, msg]) => `${field}: ${msg}`)
+                                .join('\n');
+                            errorMessage += '\n\nДетали:\n' + errorDetails;
+                        }
+                        
+                        // Show additional details if available
+                        if (error.details) {
+                            errorMessage += '\n\nПодробности: ' + error.details;
+                        }
+                        
+                        showNotification('Ошибка: ' + errorMessage, 'error');
+                    } else {
+                        const text = await response.text();
+                        showNotification('Ошибка сохранения (код ' + response.status + ')', 'error');
+                        console.error('Server error:', text);
+                    }
+                }
+            } catch (error) {
+                console.error('Error saving organization:', error);
+                showNotification('Ошибка сохранения: ' + error.message, 'error');
+            }
+        }
+        
+        function closeOrganizationModal() {
+            document.getElementById('organizationModal').style.display = 'none';
+        }
+        
+        async function editOrganization(id) {
+            try {
+                const response = await fetch(`${BASE_PATH}/api/organizations/${id}`);
+                const org = await response.json();
+                
+                document.getElementById('organizationModalTitle').textContent = 'Редактировать организацию';
+                document.getElementById('organizationId').value = org.id;
+                document.getElementById('orgName').value = org.name || '';
+                document.getElementById('orgAnnualTurnover').value = org.annualTurnover || '';
+                document.getElementById('orgEmployeesCount').value = org.employeesCount || '';
+                document.getElementById('orgRating').value = org.rating || '';
+                
+                // Set select value for orgType
+                document.getElementById('orgType').value = org.type || '';
+                
+                // Official address
+                if (org.officialAddress) {
+                    document.getElementById('orgOfficialStreet').value = org.officialAddress.street || '';
+                    if (org.officialAddress.town) {
+                        document.getElementById('orgOfficialTownX').value = org.officialAddress.town.x || '';
+                        document.getElementById('orgOfficialTownY').value = org.officialAddress.town.y || '';
+                        document.getElementById('orgOfficialTownName').value = org.officialAddress.town.name || '';
+                    }
+                } else {
+                    document.getElementById('orgOfficialStreet').value = '';
+                    document.getElementById('orgOfficialTownX').value = '';
+                    document.getElementById('orgOfficialTownY').value = '';
+                    document.getElementById('orgOfficialTownName').value = '';
+                }
+                
+                // Postal address
+                if (org.postalAddress) {
+                    document.getElementById('orgPostalStreet').value = org.postalAddress.street || '';
+                    if (org.postalAddress.town) {
+                        document.getElementById('orgPostalTownX').value = org.postalAddress.town.x || '';
+                        document.getElementById('orgPostalTownY').value = org.postalAddress.town.y || '';
+                        document.getElementById('orgPostalTownName').value = org.postalAddress.town.name || '';
+                    }
+                } else {
+                    document.getElementById('orgPostalStreet').value = '';
+                    document.getElementById('orgPostalTownX').value = '';
+                    document.getElementById('orgPostalTownY').value = '';
+                    document.getElementById('orgPostalTownName').value = '';
+                }
+                
+                document.getElementById('organizationModal').style.display = 'block';
+            } catch (error) {
+                alert('Ошибка загрузки организации: ' + error.message);
+            }
+        }
+        
+        function showSpecialOperations() {
+            document.getElementById('mainContent').style.display = 'none';
+            if (document.getElementById('organizationsContent')) {
+                document.getElementById('organizationsContent').style.display = 'none';
+            }
+            if (!document.getElementById('specialOpsContent')) {
+                const div = document.createElement('div');
+                div.id = 'specialOpsContent';
+                div.className = 'container';
+                div.innerHTML = `
+                    <div class="special-operations">
+                        <h3>Специальные операции</h3>
+                        
+                        <div class="operation">
+                            <h4>Рассчитать среднее значение рейтинга</h4>
+                            <button class="btn btn-view" onclick="calculateAverageRating()">Рассчитать</button>
+                            <div id="avgRatingResult" class="result"></div>
+                        </div>
+                        
+                        <div class="operation">
+                            <h4>Продукт с максимальным именем</h4>
+                            <button class="btn btn-view" onclick="findMaxName()">Найти</button>
+                            <div id="maxNameResult" class="result"></div>
+                        </div>
+                        
+                        <div class="operation">
+                            <h4>Уникальные номера деталей</h4>
+                            <button class="btn btn-view" onclick="findUniquePartNumbers()">Получить</button>
+                            <div id="partNumbersResult" class="result"></div>
+                        </div>
+                        
+                        <div class="operation">
+                            <h4>Продукты производителя</h4>
+                            <input type="number" id="manufacturerIdInput" placeholder="ID производителя...">
+                            <button class="btn btn-view" onclick="findByManufacturer()">Найти</button>
+                            <div id="manufacturerResult" class="result"></div>
+                        </div>
+                        
+                        <div class="operation">
+                            <h4>Продукты по диапазону цен</h4>
+                            <input type="number" id="minPriceInput" placeholder="Мин. цена..." step="0.01">
+                            <input type="number" id="maxPriceInput" placeholder="Макс. цена..." step="0.01">
+                            <button class="btn btn-view" onclick="findByPriceRange()">Найти</button>
+                            <div id="priceRangeResult" class="result"></div>
+                        </div>
+                    </div>
+                `;
+                document.body.appendChild(div);
+            }
+            document.getElementById('specialOpsContent').style.display = 'block';
+        }
+        
+        async function calculateAverageRating() {
+            try {
+                const response = await fetch(BASE_PATH + '/api/products/special/average-rating');
+                const data = await response.json();
+                document.getElementById('avgRatingResult').innerHTML = 
+                    `<strong>Средний рейтинг:</strong> ${data.averageRating.toFixed(2)}`;
+            } catch (error) {
+                alert('Ошибка: ' + error.message);
+            }
+        }
+        
+        async function findMaxName() {
+            try {
+                const response = await fetch(BASE_PATH + '/api/products/special/max-name');
+                const product = await response.json();
+                document.getElementById('maxNameResult').innerHTML = 
+                    `<strong>Продукт:</strong> ${product.name} (ID: ${product.id})`;
+            } catch (error) {
+                alert('Ошибка: ' + error.message);
+            }
+        }
+        
+        async function findUniquePartNumbers() {
+            try {
+                const response = await fetch(BASE_PATH + '/api/products/special/unique-part-numbers');
+                const data = await response.json();
+                document.getElementById('partNumbersResult').innerHTML = 
+                    `<strong>Уникальные номера:</strong> ${data.partNumbers.join(', ') || 'Нет данных'}`;
+            } catch (error) {
+                alert('Ошибка: ' + error.message);
+            }
+        }
+        
+        async function findByManufacturer() {
+            const id = document.getElementById('manufacturerIdInput').value;
+            if (!id) {
+                alert('Введите ID производителя');
+                return;
+            }
+            try {
+                const response = await fetch(`${BASE_PATH}/api/products/special/by-manufacturer/${id}`);
+                const products = await response.json();
+                let html = `<strong>Найдено продуктов:</strong> ${products.length}<br>`;
+                products.forEach(p => {
+                    html += `${p.name} (ID: ${p.id})<br>`;
+                });
+                document.getElementById('manufacturerResult').innerHTML = html;
+            } catch (error) {
+                alert('Ошибка: ' + error.message);
+            }
+        }
+        
+        async function findByPriceRange() {
+            const min = document.getElementById('minPriceInput').value;
+            const max = document.getElementById('maxPriceInput').value;
+            if (!min || !max) {
+                alert('Введите диапазон цен');
+                return;
+            }
+            try {
+                const response = await fetch(`${BASE_PATH}/api/products/special/by-price-range?minPrice=${min}&maxPrice=${max}`);
+                const products = await response.json();
+                let html = `<strong>Найдено продуктов:</strong> ${products.length}<br>`;
+                products.forEach(p => {
+                    html += `${p.name} - ${p.price} (ID: ${p.id})<br>`;
+                });
+                document.getElementById('priceRangeResult').innerHTML = html;
+            } catch (error) {
+                alert('Ошибка: ' + error.message);
+            }
+        }
+        
+        // Initialize
+        window.onload = function() {
+            connectWebSocket();
+            loadProducts();
+        };
+        
+        window.onclick = function(event) {
+            const modal = document.getElementById('productModal');
+            const viewModal = document.getElementById('viewModal');
+            const orgModal = document.getElementById('organizationModal');
+            if (event.target === modal) {
+                closeModal();
+            }
+            if (event.target === viewModal) {
+                closeViewModal();
+            }
+            if (event.target === orgModal) {
+                closeOrganizationModal();
+            }
+        };
+    </script>
+</body>
+</html>
